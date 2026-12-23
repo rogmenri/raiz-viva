@@ -13,7 +13,7 @@ raiz-viva-backend/
 ```
 
 - **API (NestJS):** módulos independientes por dominio, validación de datos en cada entrada, autenticación JWT, documentación automática en `/api/docs`.
-- **Base de datos:** PostgreSQL con Drizzle ORM (100 % TypeScript, sin binarios). Las migraciones viven en `apps/api/drizzle/`.
+- **Base de datos:** PostgreSQL con Drizzle ORM (100 % TypeScript, sin binarios). Las tablas están en el esquema `raizviva` y las migraciones en `apps/api/drizzle/`.
 - **Fotos:** S3 en producción; MinIO en desarrollo.
 - **Diagnóstico:** servicio aparte en Python para poder mejorar el modelo sin tocar la API. Hoy usa un modelo provisional (`HeuristicModel`); ver `services/diagnosis/app/model.py`.
 - **Pagos y envíos:** detrás de interfaces (`PaymentProvider`, `ShippingProvider`), con proveedores de prueba y Mercado Pago listo para configurar.

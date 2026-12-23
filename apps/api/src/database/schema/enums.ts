@@ -1,13 +1,13 @@
-import { pgEnum } from 'drizzle-orm/pg-core';
+import { raizviva } from './pg-schema';
 
-export const roleEnum = pgEnum('role', ['HOBBYIST', 'NURSERY', 'CLUB', 'ADMIN']);
-export const planEnum = pgEnum('plan', ['FREE', 'PRO', 'BUSINESS']);
-export const treeStageEnum = pgEnum('tree_stage', ['PREBONSAI', 'BONSAI']);
+export const roleEnum = raizviva.enum('role', ['HOBBYIST', 'NURSERY', 'CLUB', 'ADMIN']);
+export const planEnum = raizviva.enum('plan', ['FREE', 'PRO', 'BUSINESS']);
+export const treeStageEnum = raizviva.enum('tree_stage', ['PREBONSAI', 'BONSAI']);
 
 /** HEALTHY = Sano, ATTENTION = Atención, CHECK = Revisar */
-export const healthStatusEnum = pgEnum('health_status', ['HEALTHY', 'ATTENTION', 'CHECK']);
+export const healthStatusEnum = raizviva.enum('health_status', ['HEALTHY', 'ATTENTION', 'CHECK']);
 
-export const careTaskTypeEnum = pgEnum('care_task_type', [
+export const careTaskTypeEnum = raizviva.enum('care_task_type', [
   'WATERING',
   'FERTILIZING',
   'PRUNING',
@@ -19,9 +19,9 @@ export const careTaskTypeEnum = pgEnum('care_task_type', [
   'ROTATION',
   'TREATMENT',
 ]);
-export const careTaskStatusEnum = pgEnum('care_task_status', ['PENDING', 'DONE', 'SKIPPED']);
+export const careTaskStatusEnum = raizviva.enum('care_task_status', ['PENDING', 'DONE', 'SKIPPED']);
 
-export const interventionTypeEnum = pgEnum('intervention_type', [
+export const interventionTypeEnum = raizviva.enum('intervention_type', [
   'WATERING',
   'FERTILIZING',
   'PRUNING',
@@ -33,16 +33,16 @@ export const interventionTypeEnum = pgEnum('intervention_type', [
   'OTHER',
 ]);
 
-export const diagnosisStatusEnum = pgEnum('diagnosis_status', ['PENDING', 'COMPLETED', 'FAILED']);
+export const diagnosisStatusEnum = raizviva.enum('diagnosis_status', ['PENDING', 'COMPLETED', 'FAILED']);
 
-export const listingStatusEnum = pgEnum('listing_status', [
+export const listingStatusEnum = raizviva.enum('listing_status', [
   'DRAFT',
   'ACTIVE',
   'RESERVED',
   'SOLD',
   'CANCELLED',
 ]);
-export const orderStatusEnum = pgEnum('order_status', [
+export const orderStatusEnum = raizviva.enum('order_status', [
   'PENDING_PAYMENT',
   'PAID',
   'SHIPPED',
@@ -50,13 +50,13 @@ export const orderStatusEnum = pgEnum('order_status', [
   'CANCELLED',
   'REFUNDED',
 ]);
-export const paymentStatusEnum = pgEnum('payment_status', [
+export const paymentStatusEnum = raizviva.enum('payment_status', [
   'PENDING',
   'APPROVED',
   'REJECTED',
   'REFUNDED',
 ]);
-export const shipmentStatusEnum = pgEnum('shipment_status', [
+export const shipmentStatusEnum = raizviva.enum('shipment_status', [
   'PENDING',
   'LABEL_CREATED',
   'IN_TRANSIT',

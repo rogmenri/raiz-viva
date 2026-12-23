@@ -37,7 +37,7 @@ services:
     build: ./apps/api
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://raizviva:raizviva@db:5432/raizviva?schema=public
+      DATABASE_URL: postgresql://raizviva:raizviva@db:5432/raizviva
       S3_ENDPOINT: http://storage:9000
       DIAGNOSIS_SERVICE_URL: http://diagnosis:8000
     ports:

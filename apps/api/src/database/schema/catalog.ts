@@ -1,5 +1,6 @@
-import { jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { jsonb, text, uuid } from 'drizzle-orm/pg-core';
 import type { CareTaskType } from './enums';
+import { raizviva } from './pg-schema';
 
 /**
  * Reglas de cuidado por especie, usadas para generar el calendario.
@@ -17,7 +18,7 @@ export type CareRules = Partial<
   >
 >;
 
-export const species = pgTable('species', {
+export const species = raizviva.table('species', {
   id: uuid().primaryKey().defaultRandom(),
   commonName: text().notNull(),
   scientificName: text().notNull().unique(),
@@ -28,7 +29,7 @@ export const species = pgTable('species', {
   careRules: jsonb().$type<CareRules>().notNull().default({}),
 });
 
-export const pests = pgTable('pests', {
+export const pests = raizviva.table('pests', {
   id: uuid().primaryKey().defaultRandom(),
   /** Coincide con la etiqueta que devuelve el servicio de diagnóstico. */
   slug: text().notNull().unique(),

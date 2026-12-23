@@ -40,6 +40,7 @@ Antes de dar por terminado un cambio: `typecheck`, `test` y `build` en la API; `
 ## Base de datos
 
 - El esquema en `src/database/schema` es la fuente de verdad. Genera la migración con `db:generate`, revisa el SQL e inclúyela en el mismo commit; el CI falla si falta.
+- Tablas y tipos viven en el esquema `raizviva` de PostgreSQL: decláralos con `raizviva.table` y `raizviva.enum` (`schema/pg-schema.ts`), no con `pgTable` ni `pgEnum`, que usan `public`.
 - No edites ni borres migraciones ya integradas en `main`: crea otra.
 - `casing: 'snake_case'` debe estar en `drizzle.config.ts`, `database.module.ts` y `seed.ts`: las columnas se declaran en camelCase sin nombre explícito.
 - `db:migrate` y `db:seed` actúan sobre el `DATABASE_URL` del `.env`: confirma que es local antes de ejecutarlos.
