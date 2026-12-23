@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -15,8 +16,12 @@ import { UsersService } from '../users/users.service';
 import { ListingsService } from './listings.service';
 import { CreateOrderDto } from './marketplace.dto';
 import { canTransition } from './order-status';
+import { decidePaymentAction } from './payment-update';
 import { PAYMENT_PROVIDER, PaymentProvider, PaymentUpdate } from './payments/payment-provider';
 import { SHIPPING_PROVIDER, ShippingProvider } from './shipping/shipping-provider';
+
+/** La conexión normal o una transacción abierta. */
+type DbClient = Pick<Database, 'update'>;
 
 @Injectable()
 export class OrdersService {
@@ -189,35 +194,117 @@ export class OrdersService {
     return { orderId, shipmentStatus: status };
   }
 
-  private async applyPaymentUpdate({ orderId, providerRef, status }: PaymentUpdate) {
-    const order = await this.db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  private async applyPaymentUpdate(update: PaymentUpdate) {
+    const { orderId, providerRef, status } = update;
+    const { order, result } = await this.db.transaction(async (tx) => {
+      // Bloquea el pedido: dos avisos simultáneos del mismo pedido se procesan uno por uno.
+      const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+      if (!order) return { order: null, result: 'NONE' as const };
+      const [payment] = await tx.select().from(payments).where(eq(payments.orderId, orderId));
+
+      const action = decidePaymentAction(
+        order.status,
+        payment ?? { status: 'PENDING', providerRef: null },
+        update,
+      );
+      if (action === 'IGNORE') return { order, result: 'NONE' as const };
+      if (action === 'REFUND') return { order, result: 'REFUND' as const };
+      if (action === 'CONFIRM_REFUND') {
+        const confirmed = await this.markRefunded(orderId, providerRef, tx);
+        return { order, result: confirmed ? ('REFUNDED' as const) : ('NONE' as const) };
+      }
+
+      await tx.update(payments).set({ status, providerRef }).where(eq(payments.orderId, orderId));
+
+      if (action === 'RECOVER') {
+        // Mismo apartado atómico que en la compra: solo un pedido obtiene la publicación.
+        const reserved = await tx
+          .update(listings)
+          .set({ status: 'RESERVED' })
+          .where(and(eq(listings.id, order.listingId), eq(listings.status, 'ACTIVE')))
+          .returning({ id: listings.id });
+        if (!reserved.length) return { order, result: 'REFUND' as const };
+        await this.applyOrderStatus(orderId, 'PAID', tx);
+        return { order, result: 'RECOVERED' as const };
+      }
+
+      if (status === 'APPROVED' && canTransition(order.status, 'PAID')) {
+        await this.applyOrderStatus(orderId, 'PAID', tx);
+        return { order, result: 'PAID' as const };
+      }
+      if (status === 'REJECTED' && canTransition(order.status, 'CANCELLED')) {
+        await this.applyOrderStatus(orderId, 'CANCELLED', tx);
+      } else if (status === 'REFUNDED' && canTransition(order.status, 'REFUNDED')) {
+        await this.applyOrderStatus(orderId, 'REFUNDED', tx);
+      }
+      return { order, result: 'NONE' as const };
+    });
+
     if (!order) {
       this.logger.warn(`Webhook de pago para un pedido inexistente: ${orderId}`);
       return;
     }
-    await this.db
-      .update(payments)
-      .set({ status, providerRef })
-      .where(eq(payments.orderId, orderId));
 
-    if (status === 'APPROVED' && canTransition(order.status, 'PAID')) {
-      await this.applyOrderStatus(orderId, 'PAID');
+    if (result === 'PAID' || result === 'RECOVERED') {
       await this.notifications.send({
         userId: order.sellerId,
         title: '¡Vendiste un árbol!',
         body: 'El pago fue aprobado. Prepara el envío y genera la guía.',
         link: `/orders/${orderId}`,
       });
-    } else if (status === 'REJECTED' && canTransition(order.status, 'CANCELLED')) {
-      await this.applyOrderStatus(orderId, 'CANCELLED');
-    } else if (status === 'REFUNDED' && canTransition(order.status, 'REFUNDED')) {
-      await this.applyOrderStatus(orderId, 'REFUNDED');
+    }
+    if (result === 'RECOVERED') {
+      await this.notifications.send({
+        userId: order.buyerId,
+        title: 'Compra confirmada',
+        body: 'Tu pago fue aprobado y el árbol es tuyo. Te avisaremos cuando vaya en camino.',
+        link: `/orders/${orderId}`,
+      });
+    }
+
+    // La llamada a la pasarela va fuera de la transacción para no retener el bloqueo.
+    const refunded =
+      result === 'REFUNDED' || (result === 'REFUND' && (await this.refund(orderId, providerRef)));
+    if (refunded) {
+      await this.notifications.send({
+        userId: order.buyerId,
+        title: 'Te reembolsamos tu pago',
+        body: 'El árbol ya no estaba disponible cuando se aprobó tu pago, así que te devolvimos el total.',
+        link: `/orders/${orderId}`,
+      });
     }
   }
 
+  /** Reembolsa el pago. Si falla, responde con error para que la pasarela repita el aviso. */
+  private async refund(orderId: string, providerRef: string) {
+    try {
+      await this.payment.refund(providerRef);
+    } catch (err) {
+      this.logger.error(`Reembolso pendiente del pedido ${orderId}: ${(err as Error).message}`);
+      throw new BadGatewayException('No se pudo confirmar el reembolso');
+    }
+    return this.markRefunded(orderId, providerRef);
+  }
+
+  /** Devuelve `false` si otro aviso ya lo había marcado, para no notificar dos veces. */
+  private async markRefunded(orderId: string, providerRef: string, db: DbClient = this.db) {
+    const updated = await db
+      .update(payments)
+      .set({ status: 'REFUNDED' })
+      .where(
+        and(
+          eq(payments.orderId, orderId),
+          eq(payments.providerRef, providerRef),
+          eq(payments.status, 'APPROVED'),
+        ),
+      )
+      .returning({ id: payments.id });
+    return updated.length > 0;
+  }
+
   /** Actualiza el pedido y mantiene la publicación sincronizada. */
-  private async applyOrderStatus(orderId: string, status: OrderStatus) {
-    const [order] = await this.db
+  private async applyOrderStatus(orderId: string, status: OrderStatus, db: DbClient = this.db) {
+    const [order] = await db
       .update(orders)
       .set({ status })
       .where(eq(orders.id, orderId))
@@ -225,7 +312,7 @@ export class OrdersService {
     const listingStatus =
       status === 'PAID' ? 'SOLD' : status === 'CANCELLED' || status === 'REFUNDED' ? 'ACTIVE' : null;
     if (listingStatus) {
-      await this.db
+      await db
         .update(listings)
         .set({ status: listingStatus })
         .where(eq(listings.id, order.listingId));

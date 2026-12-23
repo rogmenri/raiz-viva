@@ -72,10 +72,37 @@ export class MercadoPagoProvider implements PaymentProvider {
     return { orderId: payment.external_reference, providerRef: String(payment.id), status };
   }
 
-  private async call(path: string, init: RequestInit) {
+  async refund(providerRef: string): Promise<void> {
+    const path = `/v1/payments/${encodeURIComponent(providerRef)}`;
+    let failure: Error;
+    try {
+      // Sin `amount`, el reembolso es total. La clave evita duplicarlo al reintentar.
+      const res = await this.call(`${path}/refunds`, {
+        method: 'POST',
+        headers: { 'X-Idempotency-Key': `refund-${providerRef}` },
+        body: '{}',
+      });
+      const { status } = (await res.json()) as { status?: string };
+      if (status === 'approved') return;
+      failure = new Error(`Reembolso de Mercado Pago sin confirmar: ${status}`);
+    } catch (err) {
+      failure = err as Error;
+    }
+
+    // Pudo haberse reembolsado en un intento anterior: manda el estado real del pago.
+    const res = await this.call(path, { method: 'GET' });
+    const payment = (await res.json()) as { status: string };
+    if (payment.status !== 'refunded') throw failure;
+  }
+
+  private async call(path: string, init: RequestInit & { headers?: Record<string, string> }) {
     const res = await fetch(`${API}${path}`, {
       ...init,
-      headers: { Authorization: `Bearer ${this.accessToken}`, 'Content-Type': 'application/json' },
+      headers: {
+        ...init.headers,
+        Authorization: `Bearer ${this.accessToken}`,
+        'Content-Type': 'application/json',
+      },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Mercado Pago respondió ${res.status}: ${await res.text()}`);

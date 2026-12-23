@@ -26,4 +26,7 @@ export class FakePaymentProvider implements PaymentProvider {
     if (!orderId || !VALID.includes(status as ProviderPaymentStatus)) return null;
     return { orderId, providerRef: `fake_${orderId}`, status: status as ProviderPaymentStatus };
   }
+
+  /** No hay dinero que devolver: siempre se confirma. */
+  async refund(_providerRef: string): Promise<void> {}
 }
