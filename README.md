@@ -80,9 +80,11 @@ O todo con Docker: `docker compose up --build`.
 | Comando | Para qué |
 | --- | --- |
 | `npm run start:dev` | Servidor con recarga automática |
+| `npm run typecheck` | Revisar tipos, incluidas las pruebas |
 | `npm test` | Pruebas unitarias |
 | `npm run build` | Compilar a `dist/` |
 | `npm run db:generate` | Crear una migración tras cambiar `src/database/schema` |
+| `npm run db:check` | Revisar la coherencia de las migraciones |
 | `npm run db:migrate` | Aplicar migraciones |
 | `npm run db:studio` | Explorador visual de la base de datos |
 | `npm run db:seed` | Cargar especies y plagas |
