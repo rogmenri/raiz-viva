@@ -1,5 +1,6 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { listingStatusEnum, orderStatusEnum, paymentStatusEnum, shipmentStatusEnum } from './enums';
+import { raizviva } from './pg-schema';
 import { trees } from './trees';
 import { addresses, users } from './users';
 
@@ -12,7 +13,7 @@ const timestamps = {
 };
 
 /** Publicación de venta de un árbol de la colección. Montos en centavos. */
-export const listings = pgTable(
+export const listings = raizviva.table(
   'listings',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -32,7 +33,7 @@ export const listings = pgTable(
   (t) => [index().on(t.status)],
 );
 
-export const orders = pgTable(
+export const orders = raizviva.table(
   'orders',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -58,7 +59,7 @@ export const orders = pgTable(
   (t) => [index().on(t.buyerId), index().on(t.sellerId)],
 );
 
-export const payments = pgTable('payments', {
+export const payments = raizviva.table('payments', {
   id: uuid().primaryKey().defaultRandom(),
   orderId: uuid()
     .notNull()
@@ -72,7 +73,7 @@ export const payments = pgTable('payments', {
   ...timestamps,
 });
 
-export const shipments = pgTable('shipments', {
+export const shipments = raizviva.table('shipments', {
   id: uuid().primaryKey().defaultRandom(),
   orderId: uuid()
     .notNull()

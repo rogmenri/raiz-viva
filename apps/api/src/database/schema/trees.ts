@@ -5,7 +5,6 @@ import {
   index,
   integer,
   jsonb,
-  pgTable,
   text,
   timestamp,
   uuid,
@@ -19,9 +18,10 @@ import {
   interventionTypeEnum,
   treeStageEnum,
 } from './enums';
+import { raizviva } from './pg-schema';
 import { users } from './users';
 
-export const trees = pgTable(
+export const trees = raizviva.table(
   'trees',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -48,7 +48,7 @@ export const trees = pgTable(
   (t) => [index().on(t.ownerId)],
 );
 
-export const photos = pgTable(
+export const photos = raizviva.table(
   'photos',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -63,7 +63,7 @@ export const photos = pgTable(
   (t) => [index().on(t.treeId)],
 );
 
-export const careTasks = pgTable(
+export const careTasks = raizviva.table(
   'care_tasks',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -80,7 +80,7 @@ export const careTasks = pgTable(
   (t) => [index().on(t.treeId, t.dueDate)],
 );
 
-export const interventions = pgTable(
+export const interventions = raizviva.table(
   'interventions',
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -98,7 +98,7 @@ export const interventions = pgTable(
 
 export type DiagnosisAlternative = { label: string; confidence: number };
 
-export const diagnoses = pgTable(
+export const diagnoses = raizviva.table(
   'diagnoses',
   {
     id: uuid().primaryKey().defaultRandom(),

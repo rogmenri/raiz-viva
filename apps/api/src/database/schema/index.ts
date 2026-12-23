@@ -1,3 +1,4 @@
+export * from './pg-schema';
 export * from './enums';
 export * from './users';
 export * from './catalog';

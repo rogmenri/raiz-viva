@@ -1,7 +1,8 @@
-import { boolean, doublePrecision, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { planEnum, roleEnum } from './enums';
+import { raizviva } from './pg-schema';
 
-export const users = pgTable('users', {
+export const users = raizviva.table('users', {
   id: uuid().primaryKey().defaultRandom(),
   email: text().notNull().unique(),
   passwordHash: text().notNull(),
@@ -18,7 +19,7 @@ export const users = pgTable('users', {
     .$onUpdate(() => new Date()),
 });
 
-export const addresses = pgTable(
+export const addresses = raizviva.table(
   'addresses',
   {
     id: uuid().primaryKey().defaultRandom(),
