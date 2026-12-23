@@ -30,4 +30,9 @@ export interface PaymentProvider {
   createCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
   /** Interpreta el aviso (webhook) del proveedor. `null` si no aplica. */
   parseWebhook(headers: Record<string, string | string[] | undefined>, body: unknown): Promise<PaymentUpdate | null>;
+  /**
+   * Reembolsa el total del pago. Lanza un error si el proveedor no lo confirma.
+   * Puede repetirse: un pago ya reembolsado cuenta como éxito.
+   */
+  refund(providerRef: string): Promise<void>;
 }

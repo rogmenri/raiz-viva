@@ -18,4 +18,10 @@ describe('canTransition (pedidos)', () => {
   it('permite cancelar si el pago fue rechazado', () => {
     expect(canTransition('PENDING_PAYMENT', 'CANCELLED')).toBe(true);
   });
+
+  it('un pedido cancelado solo puede recuperarse como pagado', () => {
+    expect(canTransition('CANCELLED', 'PAID')).toBe(true);
+    expect(canTransition('CANCELLED', 'SHIPPED')).toBe(false);
+    expect(canTransition('CANCELLED', 'REFUNDED')).toBe(false);
+  });
 });
