@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Builds
+dist/
+build/
+coverage/
+.pytest_cache/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Editor / SO
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.tsbuildinfo
